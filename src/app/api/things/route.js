@@ -1,4 +1,5 @@
-import {thingsCollection} from "@/db/db.js";
+import {thingsCollection, thingsSchema} from "@/db/db.js";
+import {parseInputWithSchema} from "@/utils/utils.js";
 
 export const GET = async () => {
 	try {
@@ -16,14 +17,8 @@ export const POST = async req => {
 			return Response.json({error: "Missing name"}, {status: 400});
 		}
 
-		const insertData = await thingsCollection.insertOne({
-			name: body.name,
-			type: body.type || null,
-			description: body.description || null,
-			favorited: body.favorited || false,
-			comments: body.comments || null,
-			props: body.props || {}
-		});
+		const thingData = parseInputWithSchema(body, thingsSchema);
+		const insertData = await thingsCollection.insertOne(thingData);
 		return Response.json(insertData);
 	} catch (err) {
 		return Response.json({error: `Server error: ${err}`}, {status: 500});
