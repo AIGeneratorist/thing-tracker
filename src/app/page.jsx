@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Paginator from "@/components/paginator.jsx";
 import SearchBox from "@/components/search-box.jsx";
 import ThingAddForm from "./thing-add-form.jsx";
 
@@ -11,7 +12,10 @@ async function getThings() {
 }
 
 export default async function Home() {
-	const things = await getThings();
+	const res = await getThings();
+	const things = res.results;
+	const count = res.count;
+
 	return (
 		<>
 			<h1>Thing Tracker</h1>
@@ -24,6 +28,7 @@ export default async function Home() {
 					</li>
 				))}
 			</ul>
+			<Paginator count={count} prefix="/" />
 
 			<h2>Add New Thing</h2>
 			<ThingAddForm />
