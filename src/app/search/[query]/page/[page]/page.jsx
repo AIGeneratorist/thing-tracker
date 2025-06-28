@@ -30,7 +30,7 @@ export default async function ThingSearchPageView({params, searchParams}) {
 			<h1>Search: {parsedQuery}</h1>
 			<SearchBox query={parsedQuery} />
 
-			<ul>
+			<ul className="thing-list">
 				{things.map(thing => (
 					<li key={thing._id}>
 						<Link href={`/thing/${thing._id}`}>{thing.name}</Link>

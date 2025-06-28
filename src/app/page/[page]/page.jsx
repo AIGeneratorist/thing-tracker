@@ -28,7 +28,7 @@ export default async function ThingsPageView({params, searchParams}) {
 			<h1>Thing Tracker</h1>
 			<SearchBox />
 
-			<ul>
+			<ul className="thing-list">
 				{things.map(thing => (
 					<li key={thing._id}>
 						<Link href={`/thing/${thing._id}`}>{thing.name}</Link>

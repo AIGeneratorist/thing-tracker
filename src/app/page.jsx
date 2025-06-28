@@ -26,7 +26,7 @@ export default async function Home({searchParams}) {
 			<h1>Thing Tracker</h1>
 			<SearchBox />
 
-			<ul>
+			<ul className="thing-list">
 				{things.map(thing => (
 					<li key={thing._id}>
 						<Link href={`/thing/${thing._id}`}>{thing.name}</Link>
