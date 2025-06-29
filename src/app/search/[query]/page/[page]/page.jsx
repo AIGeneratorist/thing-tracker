@@ -1,7 +1,7 @@
-import Link from "next/link";
 import Paginator from "@/components/paginator.jsx";
 import SearchBox from "@/components/search-box.jsx";
 import ViewOptions from "@/components/view-options.jsx";
+import ThingListItem from "../../../../thing-list-item.jsx";
 
 async function searchThings(query, page, {sort = "_idDesc", limit = 25}) {
 	const res = await fetch(`http://localhost:3000/api/things/search/${encodeURIComponent(query)}` +
@@ -32,9 +32,7 @@ export default async function ThingSearchPageView({params, searchParams}) {
 
 			<ul className="thing-list">
 				{things.map(thing => (
-					<li key={thing._id}>
-						<Link href={`/thing/${thing._id}`}>{thing.name}</Link>
-					</li>
+					<ThingListItem thing={thing} key={thing._id} />
 				))}
 			</ul>
 			<Paginator page={parsedPage} count={count} limit={parsedLimit} prefix={prefix} />
