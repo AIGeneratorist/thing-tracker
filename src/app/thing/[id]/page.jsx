@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ThingDeleteContainer from "./thing-delete-container.jsx";
 import ThingEditContainer from "./thing-edit-container.jsx";
 
@@ -14,6 +15,8 @@ export default async function ThingView({params}) {
 	const thing = await getThing(id);
 	return (
 		<>
+			<div><Link href="/">&larr; Back</Link></div>
+
 			<h1>View Thing</h1>
 
 			<p>{thing.name}</p>
