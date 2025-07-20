@@ -1,4 +1,5 @@
 import ThingDeleteContainer from "./thing-delete-container.jsx";
+import ThingEditContainer from "./thing-edit-container.jsx";
 
 async function getThing(id) {
 	const res = await fetch(`http://localhost:3000/api/things/${id}`);
@@ -36,6 +37,7 @@ export default async function ThingView({params}) {
 			)}
 
 			<h2>Manage Thing</h2>
+			<ThingEditContainer thing={thing} /><br />
 			<ThingDeleteContainer thingId={thing._id} />
 		</>
 	);
