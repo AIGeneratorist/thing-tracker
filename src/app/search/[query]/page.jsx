@@ -3,6 +3,15 @@ import SearchBox from "@/components/search-box.jsx";
 import ViewOptions from "@/components/view-options.jsx";
 import ThingListItem from "../../thing-list-item.jsx";
 
+const sorts = [
+	{name: "Name (A-Z)", value: "nameAsc"},
+	{name: "Name (Z-A)", value: "nameDesc"},
+	{name: "Type (A-Z)", value: "typeAsc"},
+	{name: "Type (Z-A)", value: "typeDesc"},
+	{name: "Newest", value: "_idDesc"},
+	{name: "Oldest", value: "_idAsc"}
+];
+
 async function searchThings(query, {sort = "_idDesc", limit = 25}) {
 	const res = await fetch(`http://localhost:3000/api/things/search/${encodeURIComponent(query)}` +
 		`?sort=${sort}&limit=${limit}`);
@@ -37,7 +46,7 @@ export default async function ThingSearch({params, searchParams}) {
 			<Paginator count={count} limit={parsedLimit} prefix={prefix} />
 
 			<h2>View Options</h2>
-			<ViewOptions sort={sort} limit={parsedLimit} prefix={prefix} />
+			<ViewOptions sorts={sorts} sort={sort} limit={parsedLimit} prefix={prefix} />
 		</>
 	);
 }

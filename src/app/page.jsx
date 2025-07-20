@@ -4,6 +4,15 @@ import ViewOptions from "@/components/view-options.jsx";
 import ThingAddForm from "./thing-add-form.jsx";
 import ThingListItem from "./thing-list-item.jsx";
 
+const sorts = [
+	{name: "Name (A-Z)", value: "nameAsc"},
+	{name: "Name (Z-A)", value: "nameDesc"},
+	{name: "Type (A-Z)", value: "typeAsc"},
+	{name: "Type (Z-A)", value: "typeDesc"},
+	{name: "Newest", value: "_idDesc"},
+	{name: "Oldest", value: "_idAsc"}
+];
+
 async function getThings({sort = "_idDesc", limit = 25}) {
 	const res = await fetch(`http://localhost:3000/api/things?sort=${sort}&limit=${limit}`);
 	if (!res.ok) {
@@ -34,7 +43,7 @@ export default async function Home({searchParams}) {
 			<Paginator count={count} limit={parsedLimit} prefix="/" />
 
 			<h2>View Options</h2>
-			<ViewOptions sort={sort} limit={parsedLimit} prefix="/" />
+			<ViewOptions sorts={sorts} sort={sort} limit={parsedLimit} prefix="/" />
 
 			<h2>Add New Thing</h2>
 			<ThingAddForm />
