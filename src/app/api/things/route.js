@@ -1,34 +1,23 @@
-import {thingsCollection, thingsSchema} from "@/db/db.js";
-import {parseInputWithSchema, parseQueryParams} from "@/utils/utils.js";
+import {addThing, getThings} from "@/db/things.js";
+import {dbResultToResponse} from "@/utils/utils.js";
 
 export const GET = async req => {
-	const parseRes = parseQueryParams(req, thingsSchema);
-	if (parseRes.error) {
-		return Response.json(parseRes, {status: 400});
-	}
-
-	try {
-		const [results, count] = await Promise.all([
-			thingsCollection.find({}, parseRes.data).toArray(),
-			thingsCollection.countDocuments()
-		]);
-		return Response.json({results, count});
-	} catch (err) {
-		return Response.json({error: `Server error: ${err}`}, {status: 500});
-	}
+	const dbRes = await getThings({
+		page: req.nextUrl.searchParams.get("page"),
+		limit: req.nextUrl.searchParams.get("limit"),
+		sort: req.nextUrl.searchParams.get("sort")
+	});
+	return dbResultToResponse(dbRes);
 };
 
 export const POST = async req => {
+	let body;
 	try {
-		const body = await req.json();
-		if (!body.name) {
-			return Response.json({error: "Missing name"}, {status: 400});
-		}
-
-		const thingData = parseInputWithSchema(body, thingsSchema);
-		const insertData = await thingsCollection.insertOne(thingData);
-		return Response.json(insertData);
+		body = await req.json();
 	} catch (err) {
-		return Response.json({error: `Server error: ${err}`}, {status: 500});
+		return Response.json({error: `Invalid request body: ${err}`}, {status: 400});
 	}
+
+	const dbRes = await addThing(body);
+	return dbResultToResponse(dbRes);
 };

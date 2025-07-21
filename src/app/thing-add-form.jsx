@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {addThingFromClient} from "@/db/things.js";
 
 export default function ThingAddForm() {
 	const [inputData, setInputData] = useState({
@@ -36,26 +37,20 @@ export default function ThingAddForm() {
 	async function handleSubmit(ev) {
 		ev.preventDefault();
 
-		const res = await fetch("http://localhost:3000/api/things", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json"
-			},
-			body: JSON.stringify({
-				...inputData,
-				type: inputData.type || null,
-				description: inputData.description || null,
-				comments: inputData.comments || null,
-				props: props
-					.filter(prop => prop.name != "" && prop.value != "")
-					.reduce((acc, prop) => {
-						acc[prop.name] = prop.value;
-						return acc;
-					}, {})
-			})
+		const dbRes = await addThingFromClient({
+			...inputData,
+			type: inputData.type || null,
+			description: inputData.description || null,
+			comments: inputData.comments || null,
+			props: props
+				.filter(prop => prop.name != "" && prop.value != "")
+				.reduce((acc, prop) => {
+					acc[prop.name] = prop.value;
+					return acc;
+				}, {})
 		});
 
-		if (!res.ok) {
+		if (dbRes.error) {
 			throw new Error("Failed to add thing");
 		}
 

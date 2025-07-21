@@ -1,18 +1,23 @@
 import Link from "next/link";
+import {getThing} from "@/db/things.js";
 import ThingDeleteContainer from "./thing-delete-container.jsx";
 import ThingEditContainer from "./thing-edit-container.jsx";
 
-async function getThing(id) {
-	const res = await fetch(`http://localhost:3000/api/things/${id}`);
-	if (!res.ok) {
-		throw new Error("Failed to fetch thing");
-	}
-	return res.json();
-}
-
 export default async function ThingView({params}) {
 	const {id} = await params;
-	const thing = await getThing(id);
+
+	const dbRes = await getThing(id);
+	if (dbRes.error) {
+		throw new Error("Failed to fetch thing");
+	}
+
+	// The DB object cannot be sent directly to the client, so transforming is required
+	const dbThing = dbRes.data;
+	const thing = {
+		...dbThing,
+		_id: dbThing._id.toString()
+	};
+
 	return (
 		<>
 			<div><Link href="/">&larr; Back</Link></div>

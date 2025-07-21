@@ -1,6 +1,7 @@
 import Paginator from "@/components/paginator.jsx";
 import SearchBox from "@/components/search-box.jsx";
 import ViewOptions from "@/components/view-options.jsx";
+import {getThings} from "@/db/things.js";
 import ThingAddForm from "./thing-add-form.jsx";
 import ThingListItem from "./thing-list-item.jsx";
 
@@ -13,22 +14,18 @@ const sorts = [
 	{name: "Oldest", value: "_idAsc"}
 ];
 
-async function getThings({sort = "_idDesc", limit = 25}) {
-	const res = await fetch(`http://localhost:3000/api/things?sort=${sort}&limit=${limit}`);
-	if (!res.ok) {
-		throw new Error("Failed to fetch things");
-	}
-	return res.json();
-}
-
 export default async function Home({searchParams}) {
 	const {sort, limit} = await searchParams;
 
 	const parsedLimit = limit && parseInt(limit);
 
-	const res = await getThings({sort, limit: parsedLimit});
-	const things = res.results;
-	const count = res.count;
+	const dbRes = await getThings({sort, limit: parsedLimit});
+	if (dbRes.error) {
+		throw new Error("Failed to fetch things");
+	}
+
+	const things = dbRes.data.results;
+	const count = dbRes.data.count;
 
 	return (
 		<>

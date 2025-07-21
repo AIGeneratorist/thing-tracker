@@ -19,10 +19,9 @@ export function parseInputWithSchema(input, schema, fillNulls = true) {
 	return parsedInput;
 }
 
-export function parseQueryParams(req, schema) {
-	const rawPage = req.nextUrl.searchParams.get("page");
+export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}, schema) {
 	let page;
-	if (rawPage) {
+	if (rawPage != undefined) {
 		page = parseInt(rawPage);
 		if (isNaN(page) || page < 1) {
 			return {error: "Invalid page"};
@@ -31,9 +30,8 @@ export function parseQueryParams(req, schema) {
 		page = 1;
 	}
 
-	const rawLimit = req.nextUrl.searchParams.get("limit");
 	let limit;
-	if (rawLimit) {
+	if (rawLimit != undefined) {
 		limit = parseInt(rawLimit);
 		if (isNaN(limit) || limit < 1) {
 			return {error: "Invalid limit"};
@@ -42,7 +40,6 @@ export function parseQueryParams(req, schema) {
 		limit = 25;
 	}
 
-	const rawSort = req.nextUrl.searchParams.get("sort");
 	let sortField;
 	let sortOrder;
 	if (rawSort) {
@@ -104,4 +101,14 @@ export function parseSearchQuery(query, schema) {
 	}
 
 	return {filters, defaultFilterWords};
+}
+
+export function dbResultToResponse(dbRes) {
+	if (dbRes.data) {
+		return Response.json(dbRes.data);
+	}
+	if (dbRes.error) {
+		return Response.json({error: dbRes.error}, {status: dbRes.status});
+	}
+	return new Response();
 }

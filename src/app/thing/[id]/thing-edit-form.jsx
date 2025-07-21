@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {updateThing} from "@/db/things.js";
 
 export default function ThingEditForm({thing}) {
 	const [inputData, setInputData] = useState({
@@ -40,26 +41,20 @@ export default function ThingEditForm({thing}) {
 	async function handleSubmit(ev) {
 		ev.preventDefault();
 
-		const res = await fetch(`http://localhost:3000/api/things/${thing._id}`, {
-			method: "PATCH",
-			headers: {
-				"Content-Type": "application/json"
-			},
-			body: JSON.stringify({
-				...inputData,
-				type: inputData.type || null,
-				description: inputData.description || null,
-				comments: inputData.comments || null,
-				props: props
-					.filter(prop => prop.name != "" && prop.value != "")
-					.reduce((acc, prop) => {
-						acc[prop.name] = prop.value;
-						return acc;
-					}, {})
-			})
+		const dbRes = await updateThing(thing._id, {
+			...inputData,
+			type: inputData.type || null,
+			description: inputData.description || null,
+			comments: inputData.comments || null,
+			props: props
+				.filter(prop => prop.name != "" && prop.value != "")
+				.reduce((acc, prop) => {
+					acc[prop.name] = prop.value;
+					return acc;
+				}, {})
 		});
 
-		if (!res.ok) {
+		if (dbRes.error) {
 			throw new Error("Failed to edit thing");
 		}
 	}

@@ -1,65 +1,28 @@
-import {BSON, ObjectId} from "mongodb";
-import {thingsCollection, thingsSchema} from "@/db/db.js";
-import {parseInputWithSchema} from "@/utils/utils.js";
+import {deleteThing, getThing, updateThing} from "@/db/things.js";
+import {dbResultToResponse} from "@/utils/utils.js";
 
 export const GET = async (req, {params}) => {
 	const {id} = await params;
-	try {
-		const thing = await thingsCollection.findOne({_id: new ObjectId(id)});
-		if (!thing) {
-			return Response.json({error: "Thing not found"}, {status: 404});
-		}
-		return Response.json(thing);
-	} catch (err) {
-		if (err instanceof BSON.BSONError) {
-			return Response.json({error: "Invalid ID"}, {status: 404});
-		}
-		return Response.json({error: `Server error: ${err}`}, {status: 500});
-	}
+	const dbRes = await getThing(id);
+	return dbResultToResponse(dbRes);
 };
 
 export const PATCH = async (req, {params}) => {
 	const {id} = await params;
+
+	let body;
 	try {
-		const body = await req.json();
-		if (!body.name && body.name !== undefined) {
-			return Response.json({error: "Missing name"}, {status: 400});
-		}
-
-		const newFields = parseInputWithSchema(body, thingsSchema, false);
-		if (Object.keys(newFields).length == 0) {
-			return Response.json({error: "Invalid field name(s)"}, {status: 400});
-		}
-
-		const {matchedCount} = await thingsCollection.updateOne(
-			{_id: new ObjectId(id)},
-			{$set: newFields}
-		);
-		if (matchedCount == 0) {
-			return Response.json({error: "Thing not found"}, {status: 404});
-		}
-
-		return new Response();
+		body = await req.json();
 	} catch (err) {
-		if (err instanceof BSON.BSONError) {
-			return Response.json({error: "Invalid ID"}, {status: 404});
-		}
-		return Response.json({error: `Server error: ${err}`}, {status: 500});
+		return Response.json({error: `Invalid request body: ${err}`}, {status: 400});
 	}
+
+	const dbRes = await updateThing(id, body);
+	return dbResultToResponse(dbRes);
 };
 
 export const DELETE = async (req, {params}) => {
 	const {id} = await params;
-	try {
-		const {deletedCount} = await thingsCollection.deleteOne({_id: new ObjectId(id)});
-		if (deletedCount == 0) {
-			return Response.json({error: "Thing not found"}, {status: 404});
-		}
-		return new Response();
-	} catch (err) {
-		if (err instanceof BSON.BSONError) {
-			return Response.json({error: "Invalid ID"}, {status: 404});
-		}
-		return Response.json({error: `Server error: ${err}`}, {status: 500});
-	}
+	const dbRes = await deleteThing(id);
+	return dbResultToResponse(dbRes);
 };

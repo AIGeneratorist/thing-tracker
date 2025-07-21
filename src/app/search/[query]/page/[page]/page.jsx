@@ -2,6 +2,7 @@ import Link from "next/link";
 import Paginator from "@/components/paginator.jsx";
 import SearchBox from "@/components/search-box.jsx";
 import ViewOptions from "@/components/view-options.jsx";
+import {searchThings} from "@/db/things.js";
 import ThingListItem from "../../../../thing-list-item.jsx";
 
 const sorts = [
@@ -13,15 +14,6 @@ const sorts = [
 	{name: "Oldest", value: "_idAsc"}
 ];
 
-async function searchThings(query, page, {sort = "_idDesc", limit = 25}) {
-	const res = await fetch(`http://localhost:3000/api/things/search/${encodeURIComponent(query)}` +
-		`?page=${page}&sort=${sort}&limit=${limit}`);
-	if (!res.ok) {
-		throw new Error("Failed to search things");
-	}
-	return res.json();
-}
-
 export default async function ThingSearchPageView({params, searchParams}) {
 	const {query, page} = await params;
 	const {sort, limit} = await searchParams;
@@ -31,9 +23,13 @@ export default async function ThingSearchPageView({params, searchParams}) {
 	const parsedLimit = limit && parseInt(limit);
 	const prefix = `/search/${query}`;
 
-	const res = await searchThings(parsedQuery, parsedPage, {sort, limit: parsedLimit});
-	const things = res.results;
-	const count = res.count;
+	const dbRes = await searchThings(parsedQuery, {page: parsedPage, sort, limit: parsedLimit});
+	if (dbRes.error) {
+		throw new Error("Failed to search things");
+	}
+
+	const things = dbRes.data.results;
+	const count = dbRes.data.count;
 
 	return (
 		<>

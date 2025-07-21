@@ -2,14 +2,15 @@
 
 import {useRouter} from "next/navigation";
 import {useState} from "react";
+import {deleteThing} from "@/db/things.js";
 
 export default function ThingDeleteContainer({thingId}) {
 	const [isOpen, setOpen] = useState(false);
 	const router = useRouter();
 
 	async function handleDelete() {
-		const res = await fetch(`http://localhost:3000/api/things/${thingId}`, {method: "DELETE"});
-		if (!res.ok) {
+		const dbRes = await deleteThing(thingId);
+		if (dbRes.error) {
 			throw new Error("Failed to delete thing");
 		}
 
