@@ -2,7 +2,7 @@ import "./globals.css";
 
 export const metadata = {
 	title: "Thing Tracker",
-	description: "A simple thing tracker"
+	description: "A full-stack application that keeps track of various things"
 };
 
 export default function RootLayout({children}) {
