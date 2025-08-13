@@ -17,4 +17,11 @@ export const thingsSchema = {
 	props: "object"
 };
 
+export const typesCollection = db.collection("types");
+export const typesSchema = {
+	// Names are case-sensitive
+	name: "string",
+	slug: "string"
+};
+
 await client.connect();
