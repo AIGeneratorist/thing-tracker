@@ -112,3 +112,7 @@ export function dbResultToResponse(dbRes) {
 	}
 	return new Response();
 }
+
+export function convertToSlug(name) {
+	return name.toLowerCase().replace(/[^0-9a-z]+/g, "-").replace(/^-|-$/g, "");
+}
