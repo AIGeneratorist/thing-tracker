@@ -14,11 +14,20 @@ A full-stack application in Next.js and MongoDB that keeps track of various thin
 {
 	"mongodbHost": "localhost",
 	"mongodbPort": 27017,
-	"mongodbDatabase": "local"
+	"mongodbDatabase": "main",
+	"mongodbReplicaSet": "rs0"
 }
 ```
 
-6. Apply database migrations by running `npx migrate-mongo up`
+6. Go to the MongoDB server configuration file and set the `replSetName` setting to the value of `mongodbReplicaSet`, like this:
+
+```yaml
+replication:
+	replSetName: rs0
+```
+
+7. Set up the replica set by running `npm run db:init:repl-set`
+8. Apply database migrations by running `npx migrate-mongo up`
 
 ## Usage
 
