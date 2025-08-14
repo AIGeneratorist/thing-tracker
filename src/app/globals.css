@@ -80,3 +80,21 @@ input[type="checkbox"] {
 	margin: 5px 5px 0 0;
 	padding: 5px;
 }
+
+/* Type Lists */
+.type-list {
+	list-style-type: none;
+	padding: 0;
+}
+.type-list .type-list-item {
+	background: rgba(192, 192, 192, 0.1);
+	border: 1px solid rgb(192, 192, 192);
+	border-radius: 4px;
+	margin: 5px 0;
+	padding: 5px;
+}
+.type-list .type-list-item .type-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

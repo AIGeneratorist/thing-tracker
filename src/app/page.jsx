@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Paginator from "@/components/paginator.jsx";
 import SearchBox from "@/components/search-box.jsx";
 import ViewOptions from "@/components/view-options.jsx";
@@ -31,6 +32,8 @@ export default async function Home({searchParams}) {
 		<>
 			<h1>Thing Tracker</h1>
 			<SearchBox />
+
+			<p>You can view types <Link href="/types">here</Link>.</p>
 
 			<ul className="thing-list">
 				{things.map(thing => (
