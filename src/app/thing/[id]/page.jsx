@@ -31,7 +31,14 @@ export default async function ThingView({params}) {
 			<p>{thing.name}</p>
 
 			<p>ID: {thing._id}</p>
-			<p>Type: {thing.type?.name || <i>Unknown type</i>}</p>
+			<p>
+				Type:{" "}
+				{thing.type ? (
+					<Link href={`/type/${thing.type.slug}`}>{thing.type.name}</Link>
+				) : (
+					<i>Unknown type</i>
+				)}
+			</p>
 			<p>Description: {thing.description || <i>No description</i>}</p>
 			<p>Favorite: {thing.favorited ? "Yes" : "No"}</p>
 			<p>Comments: {thing.comments || <i>No comments</i>}</p>
