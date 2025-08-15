@@ -40,7 +40,7 @@ export default async function TypePageView({params, searchParams}) {
 			<h2>Things</h2>
 			<ul className="thing-list">
 				{things.map(thing => (
-					<ThingListItem thing={thing} key={thing._id} />
+					<ThingListItem thing={thing} type={type} key={thing._id} />
 				))}
 			</ul>
 			<Paginator page={parsedPage} count={count} limit={parsedLimit} prefix={prefix} />

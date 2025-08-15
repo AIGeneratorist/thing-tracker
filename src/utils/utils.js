@@ -45,13 +45,13 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 	if (rawSort) {
 		if (rawSort.endsWith("Desc")) {
 			sortField = rawSort.slice(0, -4);
-			sortOrder = "desc";
+			sortOrder = -1;
 		} else if (rawSort.endsWith("Asc")) {
 			sortField = rawSort.slice(0, -3);
-			sortOrder = "asc";
+			sortOrder = 1;
 		} else {
 			sortField = rawSort;
-			sortOrder = "asc";
+			sortOrder = 1;
 		}
 
 		if (!schema[sortField] && sortField != "_id") {
@@ -59,7 +59,7 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 		}
 	} else {
 		sortField = "_id";
-		sortOrder = "desc";
+		sortOrder = -1;
 	}
 
 	return {

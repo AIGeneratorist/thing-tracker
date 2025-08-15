@@ -59,8 +59,8 @@ export async function getType(slug, options) {
 		}
 
 		const [results, count] = await Promise.all([
-			thingsCollection.find({type: type.name}, parseRes.data).toArray(),
-			thingsCollection.countDocuments({type: type.name})
+			thingsCollection.find({typeId: type._id}, parseRes.data).toArray(),
+			thingsCollection.countDocuments({typeId: type._id})
 		]);
 
 		return {data: {type, results, count}};

@@ -2,6 +2,7 @@
 
 import {BSON, ObjectId} from "mongodb";
 import {thingsCollection, thingsSchema} from "@/db/db.js";
+import {getOrAddType} from "@/db/types.js";
 import {parseInputWithSchema, parseQueryParams, parseSearchQuery} from "@/utils/utils.js";
 
 export async function addThing(data) {
@@ -9,11 +10,29 @@ export async function addThing(data) {
 		return {error: "Missing name", status: 400};
 	}
 
+	let type;
+	if (data.type) {
+		const typeRes = await getOrAddType(data.type);
+		if (typeRes.error) {
+			return typeRes;
+		}
+		type = typeRes.data;
+	} else {
+		type = null;
+	}
+
 	try {
 		const thingData = parseInputWithSchema(data, thingsSchema);
+		thingData.typeId = type?._id ||
+			(data.typeId ? new ObjectId(data.typeId) : null);
+
 		const insertData = await thingsCollection.insertOne(thingData);
-		return {data: insertData};
+
+		return {data: {...insertData, type}};
 	} catch (err) {
+		if (err instanceof BSON.BSONError) {
+			return {error: "Invalid type ID", status: 400};
+		}
 		return {error: `Server error: ${err}`, status: 500};
 	}
 }
@@ -24,9 +43,45 @@ export async function getThings(options) {
 		return {error: parseRes.error, status: 400};
 	}
 
+	const aggregationPipeline = [
+		{
+			$lookup: {
+				from: "types",
+				localField: "typeId",
+				foreignField: "_id",
+				as: "type"
+			}
+		},
+		{
+			$set: {
+				type: {
+					$ifNull: [
+						{$first: "$type"},
+						null
+					]
+				}
+			}
+		}
+	];
+	if (parseRes.data.sort) {
+		aggregationPipeline.push({
+			$sort: Object.fromEntries(parseRes.data.sort)
+		});
+	}
+	if (parseRes.data.skip) {
+		aggregationPipeline.push({
+			$skip: parseRes.data.skip
+		});
+	}
+	if (parseRes.data.limit) {
+		aggregationPipeline.push({
+			$limit: parseRes.data.limit
+		});
+	}
+
 	try {
 		const [results, count] = await Promise.all([
-			thingsCollection.find({}, parseRes.data).toArray(),
+			thingsCollection.aggregate(aggregationPipeline).toArray(),
 			thingsCollection.countDocuments()
 		]);
 		return {data: {results, count}};
@@ -37,10 +92,37 @@ export async function getThings(options) {
 
 export async function getThing(id) {
 	try {
-		const thing = await thingsCollection.findOne({_id: new ObjectId(id)});
+		const thing = await thingsCollection.aggregate([
+			{
+				$match: {
+					_id: new ObjectId(id)
+				}
+			},
+			{
+				$lookup: {
+					from: "types",
+					localField: "typeId",
+					foreignField: "_id",
+					as: "type"
+				}
+			},
+			{
+				$set: {
+					type: {
+						$ifNull: [
+							{$first: "$type"},
+							null
+						]
+					}
+				}
+			}
+		])
+			.next();
+
 		if (!thing) {
 			return {error: "Thing not found", status: 404};
 		}
+
 		return {data: thing};
 	} catch (err) {
 		if (err instanceof BSON.BSONError) {
@@ -68,9 +150,48 @@ export async function searchThings(query, options) {
 		}
 	};
 
+	const aggregationPipeline = [
+		{
+			$match: filterOptions
+		},
+		{
+			$lookup: {
+				from: "types",
+				localField: "typeId",
+				foreignField: "_id",
+				as: "type"
+			}
+		},
+		{
+			$set: {
+				type: {
+					$ifNull: [
+						{$first: "$type"},
+						null
+					]
+				}
+			}
+		}
+	];
+	if (parseRes.data.sort) {
+		aggregationPipeline.push({
+			$sort: Object.fromEntries(parseRes.data.sort)
+		});
+	}
+	if (parseRes.data.skip) {
+		aggregationPipeline.push({
+			$skip: parseRes.data.skip
+		});
+	}
+	if (parseRes.data.limit) {
+		aggregationPipeline.push({
+			$limit: parseRes.data.limit
+		});
+	}
+
 	try {
 		const [results, count] = await Promise.all([
-			thingsCollection.find(filterOptions, parseRes.data).toArray(),
+			thingsCollection.aggregate(aggregationPipeline).toArray(),
 			thingsCollection.countDocuments(filterOptions)
 		]);
 		return {data: {results, count}};
@@ -86,6 +207,19 @@ export async function updateThing(id, data) {
 
 	try {
 		const newFields = parseInputWithSchema(data, thingsSchema, false);
+
+		if (data.type) {
+			const typeRes = await getOrAddType(data.type);
+			if (typeRes.error) {
+				return typeRes;
+			}
+			newFields.typeId = typeRes.data._id;
+		} else if (data.type === null) {
+			newFields.typeId = null;
+		} else if (data.typeId) {
+			newFields.typeId = new ObjectId(data.typeId);
+		}
+
 		if (Object.keys(newFields).length == 0) {
 			return {error: "Invalid field name(s)", status: 400};
 		}
@@ -101,7 +235,7 @@ export async function updateThing(id, data) {
 		return {error: null};
 	} catch (err) {
 		if (err instanceof BSON.BSONError) {
-			return {error: "Invalid ID", status: 404};
+			return {error: "Invalid thing or type ID", status: 404};
 		}
 		return {error: `Server error: ${err}`, status: 500};
 	}
@@ -132,7 +266,10 @@ export async function addThingFromClient(data) {
 	return {
 		data: {
 			...dbRes.data,
-			insertedId: dbRes.data.insertedId.toString()
+			insertedId: dbRes.data.insertedId.toString(),
+			type: dbRes.data.type ?
+				{...dbRes.data.type, _id: dbRes.data.type._id.toString()} :
+				null
 		}
 	};
 }

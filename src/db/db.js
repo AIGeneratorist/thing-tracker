@@ -10,7 +10,7 @@ export const db = client.db(config.mongodbDatabase);
 export const thingsCollection = db.collection("things");
 export const thingsSchema = {
 	name: "string",
-	type: "string",
+	typeId: "string",
 	description: "string",
 	favorited: "boolean",
 	comments: "string",

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function ThingListItem({thing}) {
+export default function ThingListItem({thing, type}) {
 	const descriptionStr = thing.description && thing.description.length > 50 ?
 		`${thing.description.slice(0, 50)}...` :
 		thing.description;
@@ -23,7 +23,7 @@ export default function ThingListItem({thing}) {
 				<Link href={`/thing/${thing._id}`}>{thing.name}</Link>
 			</div>
 			<ul className="thing-props">
-				<li>Type: {thing.type || <i>Unknown</i>}</li>
+				<li>Type: {type?.name || thing.type?.name || <i>Unknown</i>}</li>
 				{thing.description && <li>Description: {descriptionStr}</li>}
 				{thing.favorited && <li>Favorited</li>}
 				{thing.comments && <li>Comments: {commentStr}</li>}

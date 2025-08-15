@@ -6,7 +6,7 @@ import {updateThing} from "@/db/things.js";
 export default function ThingEditForm({thing}) {
 	const [inputData, setInputData] = useState({
 		name: thing.name,
-		type: thing.type || "",
+		type: thing.type?.name || "",
 		description: thing.description || "",
 		favorited: thing.favorited || false,
 		comments: thing.comments || ""
