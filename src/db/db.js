@@ -1,27 +1,72 @@
-import {MongoClient} from "mongodb";
+import mongoose from "mongoose";
 import config from "../../config.json" with {type: "json"};
 
 const dbHost = config.mongodbHost || "localhost";
 const dbPort = config.mongodbPort || 27017;
 
-export const client = new MongoClient(`mongodb://${dbHost}:${dbPort}`);
-export const db = client.db(config.mongodbDatabase);
+// This is necessary when using Fast Refresh
+// See https://github.com/Automattic/mongoose/issues/7918
+delete mongoose.connection.models["Thing"];
+delete mongoose.connection.models["Type"];
 
-export const thingsCollection = db.collection("things");
-export const thingsSchema = {
-	name: "string",
-	typeId: "string",
-	description: "string",
-	favorited: "boolean",
-	comments: "string",
-	props: "object"
-};
+const SchemaTypes = mongoose.Schema.Types;
 
-export const typesCollection = db.collection("types");
-export const typesSchema = {
-	// Names are case-sensitive
-	name: "string",
-	slug: "string"
-};
+export const Things = mongoose.model(
+	"Thing",
+	new mongoose.Schema(
+		{
+			name: {
+				type: SchemaTypes.String,
+				default: "(Unknown name)",
+				required: true
+			},
+			typeId: {
+				type: SchemaTypes.ObjectId,
+				default: null
+			},
+			description: {
+				type: SchemaTypes.String,
+				default: null
+			},
+			favorited: {
+				type: SchemaTypes.Boolean,
+				default: false
+			},
+			comments: {
+				type: SchemaTypes.String,
+				default: null
+			},
+			props: {
+				type: SchemaTypes.Mixed,
+				default: {},
+				required: true,
+				validate: {
+					validator: v => v.toString() == "[object Object]",
+					message: props => `${props.value} is not an object`
+				}
+			}
+		},
+		// See https://github.com/Automattic/mongoose/issues/8505
+		{minimize: false}
+	)
+);
 
-await client.connect();
+export const Types = mongoose.model(
+	"Type",
+	new mongoose.Schema({
+		// Names are case-sensitive
+		name: {
+			type: SchemaTypes.String,
+			required: true
+		},
+		slug: {
+			type: SchemaTypes.String,
+			required: true,
+			validate: /^[0-9a-z]+(?:-[0-9a-z]+)*$/
+		}
+	})
+);
+
+await mongoose.connect(`mongodb://${dbHost}:${dbPort}`, {
+	dbName: config.mongodbDatabase
+});

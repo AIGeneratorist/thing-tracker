@@ -1,25 +1,8 @@
-export function parseInputWithSchema(input, schema, fillNulls = true) {
-	const parsedInput = {};
-	for (const fieldName in schema) {
-		const fieldValue = input[fieldName];
-		const fieldType = schema[fieldName];
-		if (fieldValue !== undefined && fieldValue !== null) {
-			if (fieldType == "boolean") {
-				parsedInput[fieldName] = !!fieldValue &&
-					!(["0", "false", "no"].includes(fieldValue.toString().toLowerCase()));
-			} else if (fieldType == "object") {
-				parsedInput[fieldName] = {...fieldValue};
-			} else if (fieldType == "string") {
-				parsedInput[fieldName] = fieldValue.toString();
-			}
-		} else if (fieldValue === null || fillNulls) {
-			parsedInput[fieldName] = fieldType == "object" ? {} : null;
-		}
-	}
-	return parsedInput;
-}
+import mongoose from "mongoose";
 
-export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}, schema) {
+const SchemaTypes = mongoose.Schema.Types;
+
+export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}, model) {
 	let page;
 	if (rawPage != undefined) {
 		page = parseInt(rawPage);
@@ -54,7 +37,7 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 			sortOrder = 1;
 		}
 
-		if (!schema[sortField] && sortField != "_id") {
+		if (!model.schema.tree[sortField]) {
 			return {error: "Invalid sort field"};
 		}
 	} else {
@@ -71,7 +54,7 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 	};
 }
 
-export function parseSearchQuery(query, schema) {
+export function parseSearchQuery(query, model) {
 	const filters = {};
 	const defaultFilterWords = [];
 
@@ -80,15 +63,15 @@ export function parseSearchQuery(query, schema) {
 	while (match = queryRegex.exec(query)) { // eslint-disable-line no-cond-assign
 		const operator = match[1];
 		if (operator) {
-			const foundFieldType = schema[operator];
-			if (foundFieldType) {
+			const foundField = model.schema.tree[operator];
+			if (foundField) {
 				if (match[3] == "null") {
 					filters[operator] = null;
 				} else {
 					const keywords = match[2] || match[3];
-					if (foundFieldType == "boolean") {
+					if (foundField.type == SchemaTypes.Boolean) {
 						filters[operator] = !(["0", "false", "no"].includes(keywords.toLowerCase()));
-					} else if (foundFieldType == "string") {
+					} else if (foundField.type == SchemaTypes.String) {
 						filters[operator] = {
 							$regex: new RegExp(keywords.replace(/([\^$\\.*+?()[\]{}|])/g, "\\$1"), "i")
 						};
@@ -103,9 +86,9 @@ export function parseSearchQuery(query, schema) {
 	return {filters, defaultFilterWords};
 }
 
-export function dbResultToResponse(dbRes) {
+export function dbResultToResponse(dbRes, {format} = {}) {
 	if (dbRes.data) {
-		return Response.json(dbRes.data);
+		return Response.json(format?.(dbRes.data) || dbRes.data);
 	}
 	if (dbRes.error) {
 		return Response.json({error: dbRes.error}, {status: dbRes.status});

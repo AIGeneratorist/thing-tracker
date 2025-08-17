@@ -1,6 +1,6 @@
 "use server";
 
-import {thingsCollection, thingsSchema, typesCollection, typesSchema} from "@/db/db.js";
+import {Things, Types} from "@/db/db.js";
 import {convertToSlug, parseQueryParams} from "@/utils/utils.js";
 
 export async function getOrAddType(name) {
@@ -9,18 +9,16 @@ export async function getOrAddType(name) {
 	}
 
 	try {
-		const typeWithName = await typesCollection.findOne({name});
+		const typeWithName = await Types.findOne({name});
 		if (!typeWithName) {
 			const rawSlug = convertToSlug(name) || "type";
-			const typeWithSlug = await typesCollection.findOne({slug: rawSlug});
+			const typeWithSlug = await Types.findOne({slug: rawSlug});
 
-			const typeData = {
+			const type = await Types.insertOne({
 				name,
 				slug: typeWithSlug ? `${rawSlug}-${Date.now()}` : rawSlug
-			};
-			const {insertedId} = await typesCollection.insertOne(typeData);
-
-			return {data: {...typeData, _id: insertedId}};
+			});
+			return {data: type};
 		}
 
 		return {data: typeWithName};
@@ -30,15 +28,19 @@ export async function getOrAddType(name) {
 }
 
 export async function getTypes(options) {
-	const parseRes = parseQueryParams(options, typesSchema);
+	const parseRes = parseQueryParams(options, Types);
 	if (parseRes.error) {
 		return {error: parseRes.error, status: 400};
 	}
 
 	try {
 		const [results, count] = await Promise.all([
-			typesCollection.find({}, parseRes.data).toArray(),
-			typesCollection.countDocuments()
+			Types.find(
+				{},
+				null,
+				{...parseRes.data, sort: [parseRes.data.sort]}
+			),
+			Types.countDocuments()
 		]);
 		return {data: {results, count}};
 	} catch (err) {
@@ -47,21 +49,31 @@ export async function getTypes(options) {
 }
 
 export async function getType(slug, options) {
-	const parseRes = parseQueryParams(options, thingsSchema);
+	const parseRes = parseQueryParams(options, Things);
 	if (parseRes.error) {
 		return {error: parseRes.error, status: 400};
 	}
 
 	try {
-		const type = await typesCollection.findOne({slug});
+		const type = await Types.findOne({slug});
 		if (!type) {
 			return {error: "Type not found", status: 404};
 		}
 
-		const [results, count] = await Promise.all([
-			thingsCollection.find({typeId: type._id}, parseRes.data).toArray(),
-			thingsCollection.countDocuments({typeId: type._id})
+		const [rawResults, count] = await Promise.all([
+			Things.find(
+				{typeId: type._id},
+				null,
+				{...parseRes.data, sort: [parseRes.data.sort]}
+			),
+			Things.countDocuments({typeId: type._id})
 		]);
+
+		const results = rawResults.map(r => {
+			const thing = new Things(r);
+			thing.type = r.type ? new Types(r.type) : null;
+			return thing;
+		});
 
 		return {data: {type, results, count}};
 	} catch (err) {
@@ -71,7 +83,7 @@ export async function getType(slug, options) {
 
 export async function deleteType(slug) {
 	try {
-		const {deletedCount} = await typesCollection.deleteOne({slug});
+		const {deletedCount} = await Types.deleteOne({slug});
 		if (deletedCount == 0) {
 			return {error: "Type not found", status: 404};
 		}

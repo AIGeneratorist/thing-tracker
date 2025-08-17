@@ -1,15 +1,12 @@
 "use server";
 
 import {BSON, ObjectId} from "mongodb";
-import {thingsCollection, thingsSchema} from "@/db/db.js";
+import mongoose from "mongoose";
+import {Things, Types} from "@/db/db.js";
 import {getOrAddType} from "@/db/types.js";
-import {parseInputWithSchema, parseQueryParams, parseSearchQuery} from "@/utils/utils.js";
+import {parseQueryParams, parseSearchQuery} from "@/utils/utils.js";
 
 export async function addThing(data) {
-	if (!data.name) {
-		return {error: "Missing name", status: 400};
-	}
-
 	let type;
 	if (data.type) {
 		const typeRes = await getOrAddType(data.type);
@@ -22,23 +19,23 @@ export async function addThing(data) {
 	}
 
 	try {
-		const thingData = parseInputWithSchema(data, thingsSchema);
-		thingData.typeId = type?._id ||
-			(data.typeId ? new ObjectId(data.typeId) : null);
+		const thing = await Things.insertOne({
+			...data,
+			typeId: type?._id || data.typeId || null
+		});
+		thing.type = type;
 
-		const insertData = await thingsCollection.insertOne(thingData);
-
-		return {data: {...insertData, type}};
+		return {data: thing};
 	} catch (err) {
-		if (err instanceof BSON.BSONError) {
-			return {error: "Invalid type ID", status: 400};
+		if (err instanceof mongoose.Error.ValidationError) {
+			return {error: err.message, status: 400};
 		}
 		return {error: `Server error: ${err}`, status: 500};
 	}
 }
 
 export async function getThings(options) {
-	const parseRes = parseQueryParams(options, thingsSchema);
+	const parseRes = parseQueryParams(options, Things);
 	if (parseRes.error) {
 		return {error: parseRes.error, status: 400};
 	}
@@ -80,10 +77,17 @@ export async function getThings(options) {
 	}
 
 	try {
-		const [results, count] = await Promise.all([
-			thingsCollection.aggregate(aggregationPipeline).toArray(),
-			thingsCollection.countDocuments()
+		const [rawResults, count] = await Promise.all([
+			Things.aggregate(aggregationPipeline),
+			Things.countDocuments()
 		]);
+
+		const results = rawResults.map(r => {
+			const thing = new Things(r);
+			thing.type = r.type ? new Types(r.type) : null;
+			return thing;
+		});
+
 		return {data: {results, count}};
 	} catch (err) {
 		return {error: `Server error: ${err}`, status: 500};
@@ -92,7 +96,7 @@ export async function getThings(options) {
 
 export async function getThing(id) {
 	try {
-		const thing = await thingsCollection.aggregate([
+		const aggregationResult = await Things.aggregate([
 			{
 				$match: {
 					_id: new ObjectId(id)
@@ -116,12 +120,15 @@ export async function getThing(id) {
 					}
 				}
 			}
-		])
-			.next();
+		]);
 
-		if (!thing) {
+		const rawThing = aggregationResult[0];
+		if (!rawThing) {
 			return {error: "Thing not found", status: 404};
 		}
+
+		const thing = new Things(rawThing);
+		thing.type = rawThing.type ? new Types(rawThing.type) : null;
 
 		return {data: thing};
 	} catch (err) {
@@ -133,12 +140,12 @@ export async function getThing(id) {
 }
 
 export async function searchThings(query, options) {
-	const {filters, defaultFilterWords} = parseSearchQuery(query, thingsSchema);
+	const {filters, defaultFilterWords} = parseSearchQuery(query, Things);
 	if (Object.keys(filters).length == 0 && defaultFilterWords.length == 0) {
 		return {data: {results: [], count: 0}};
 	}
 
-	const parseRes = parseQueryParams(options, thingsSchema);
+	const parseRes = parseQueryParams(options, Things);
 	if (parseRes.error) {
 		return {error: parseRes.error, status: 400};
 	}
@@ -190,10 +197,17 @@ export async function searchThings(query, options) {
 	}
 
 	try {
-		const [results, count] = await Promise.all([
-			thingsCollection.aggregate(aggregationPipeline).toArray(),
-			thingsCollection.countDocuments(filterOptions)
+		const [rawResults, count] = await Promise.all([
+			Things.aggregate(aggregationPipeline),
+			Things.countDocuments(filterOptions)
 		]);
+
+		const results = rawResults.map(r => {
+			const thing = new Things(r);
+			thing.type = r.type ? new Types(r.type) : null;
+			return thing;
+		});
+
 		return {data: {results, count}};
 	} catch (err) {
 		return {error: `Server error: ${err}`, status: 500};
@@ -201,41 +215,41 @@ export async function searchThings(query, options) {
 }
 
 export async function updateThing(id, data) {
-	if (!data.name && data.name !== undefined) {
-		return {error: "Missing name", status: 400};
-	}
-
 	try {
-		const newFields = parseInputWithSchema(data, thingsSchema, false);
+		const thing = await Things.findOne({_id: new ObjectId(id)});
+		if (!thing) {
+			return {error: "Thing not found", status: 404};
+		}
 
 		if (data.type) {
 			const typeRes = await getOrAddType(data.type);
 			if (typeRes.error) {
 				return typeRes;
 			}
-			newFields.typeId = typeRes.data._id;
+			thing.typeId = typeRes.data._id;
 		} else if (data.type === null) {
-			newFields.typeId = null;
-		} else if (data.typeId) {
-			newFields.typeId = new ObjectId(data.typeId);
+			thing.typeId = null;
 		}
 
-		if (Object.keys(newFields).length == 0) {
-			return {error: "Invalid field name(s)", status: 400};
+		for (const key in data) {
+			if (key != "type") {
+				thing[key] = data[key];
+			}
 		}
 
-		const {matchedCount} = await thingsCollection.updateOne(
-			{_id: new ObjectId(id)},
-			{$set: newFields}
-		);
-		if (matchedCount == 0) {
-			return {error: "Thing not found", status: 404};
+		if (!thing.isModified()) {
+			return {error: "No validated changes detected or invalid field name(s)", status: 400};
 		}
+
+		await thing.save();
 
 		return {error: null};
 	} catch (err) {
 		if (err instanceof BSON.BSONError) {
-			return {error: "Invalid thing or type ID", status: 404};
+			return {error: "Invalid ID", status: 404};
+		}
+		if (err instanceof mongoose.Error.ValidationError) {
+			return {error: err.message, status: 400};
 		}
 		return {error: `Server error: ${err}`, status: 500};
 	}
@@ -243,7 +257,7 @@ export async function updateThing(id, data) {
 
 export async function deleteThing(id) {
 	try {
-		const {deletedCount} = await thingsCollection.deleteOne({_id: new ObjectId(id)});
+		const {deletedCount} = await Things.deleteOne({_id: new ObjectId(id)});
 		if (deletedCount == 0) {
 			return {error: "Thing not found", status: 404};
 		}
@@ -265,11 +279,27 @@ export async function addThingFromClient(data) {
 
 	return {
 		data: {
-			...dbRes.data,
-			insertedId: dbRes.data.insertedId.toString(),
+			...dbRes.data.toJSON(),
+			_id: dbRes.data._id.toString(),
+			typeId: dbRes.data.type?._id.toString() || null,
 			type: dbRes.data.type ?
-				{...dbRes.data.type, _id: dbRes.data.type._id.toString()} :
+				{...dbRes.data.type.toJSON(), _id: dbRes.data.type._id.toString()} :
 				null
+		}
+	};
+}
+
+// Functions for API
+export async function addThingFromAPI(data) {
+	const dbRes = await addThing(data);
+	if (dbRes.error) {
+		return dbRes;
+	}
+
+	return {
+		data: {
+			...dbRes.data.toJSON(),
+			type: dbRes.data.type
 		}
 	};
 }

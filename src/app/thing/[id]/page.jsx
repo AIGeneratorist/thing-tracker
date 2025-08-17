@@ -14,11 +14,11 @@ export default async function ThingView({params}) {
 	// The DB object cannot be sent directly to the client, so transforming is required
 	const dbThing = dbRes.data;
 	const thing = {
-		...dbThing,
+		...dbThing.toJSON(),
 		_id: dbThing._id.toString(),
 		typeId: dbThing.type?._id.toString() || null,
 		type: dbThing.type ?
-			{...dbThing.type, _id: dbThing.type._id.toString()} :
+			{...dbThing.type.toJSON(), _id: dbThing.type._id.toString()} :
 			null
 	};
 
