@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {toast} from "react-toastify";
 import {addThingFromClient} from "@/db/things.js";
 
 export default function ThingAddForm() {
@@ -37,6 +38,11 @@ export default function ThingAddForm() {
 	async function handleSubmit(ev) {
 		ev.preventDefault();
 
+		if (!inputData.name) {
+			toast.error("Thing name cannot be empty");
+			return;
+		}
+
 		const dbRes = await addThingFromClient({
 			...inputData,
 			type: inputData.type || null,
@@ -51,7 +57,8 @@ export default function ThingAddForm() {
 		});
 
 		if (dbRes.error) {
-			throw new Error("Failed to add thing");
+			toast.error("Failed to add thing");
+			return;
 		}
 
 		setInputData({
@@ -62,6 +69,8 @@ export default function ThingAddForm() {
 			comments: ""
 		});
 		setProps([]);
+
+		toast.success("Thing added successfully");
 	}
 
 	const propInputSets = props.map(({id, name, value}) => (

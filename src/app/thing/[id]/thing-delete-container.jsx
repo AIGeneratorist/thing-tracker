@@ -2,6 +2,7 @@
 
 import {useRouter} from "next/navigation";
 import {useState} from "react";
+import {toast} from "react-toastify";
 import {deleteThing} from "@/db/things.js";
 
 export default function ThingDeleteContainer({thingId}) {
@@ -11,10 +12,10 @@ export default function ThingDeleteContainer({thingId}) {
 	async function handleDelete() {
 		const dbRes = await deleteThing(thingId);
 		if (dbRes.error) {
-			throw new Error("Failed to delete thing");
+			toast.error("Failed to delete thing");
+		} else {
+			router.back();
 		}
-
-		router.back();
 	}
 
 	return (

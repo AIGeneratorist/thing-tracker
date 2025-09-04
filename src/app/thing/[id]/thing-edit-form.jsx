@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {toast} from "react-toastify";
 import {updateThing} from "@/db/things.js";
 
 export default function ThingEditForm({thing}) {
@@ -41,6 +42,11 @@ export default function ThingEditForm({thing}) {
 	async function handleSubmit(ev) {
 		ev.preventDefault();
 
+		if (!inputData.name) {
+			toast.error("Thing name cannot be empty");
+			return;
+		}
+
 		const dbRes = await updateThing(thing._id, {
 			...inputData,
 			type: inputData.type || null,
@@ -55,7 +61,9 @@ export default function ThingEditForm({thing}) {
 		});
 
 		if (dbRes.error) {
-			throw new Error("Failed to edit thing");
+			toast.error("Failed to edit thing");
+		} else {
+			toast.success("Thing edited successfully");
 		}
 	}
 
