@@ -61,7 +61,7 @@ export default function ThingEditForm({thing}) {
 		});
 
 		if (dbRes.error) {
-			toast.error("Failed to edit thing");
+			toast.error(`Failed to edit thing: ${dbRes.error}`);
 		} else {
 			toast.success("Thing edited successfully");
 		}

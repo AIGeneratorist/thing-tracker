@@ -22,7 +22,7 @@ export default async function Home({searchParams}) {
 	const dbRes = await getThings({sort, limit: parsedLimit});
 	let dbOutput;
 	if (dbRes.error) {
-		dbOutput = <ErrorFallback message="Failed to fetch things" />;
+		dbOutput = <ErrorFallback message={`Failed to fetch things: ${dbRes.error}`} />;
 	} else {
 		const things = dbRes.data.results;
 		const count = dbRes.data.count;

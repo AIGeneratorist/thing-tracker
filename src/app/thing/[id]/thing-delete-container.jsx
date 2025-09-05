@@ -12,7 +12,7 @@ export default function ThingDeleteContainer({thingId}) {
 	async function handleDelete() {
 		const dbRes = await deleteThing(thingId);
 		if (dbRes.error) {
-			toast.error("Failed to delete thing");
+			toast.error(`Failed to delete thing: ${dbRes.error}`);
 		} else {
 			router.back();
 		}

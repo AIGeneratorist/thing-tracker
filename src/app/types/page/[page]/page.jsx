@@ -24,7 +24,7 @@ export default async function TypesPageView({params, searchParams}) {
 	const dbRes = await getTypes({page: parsedPage, sort, limit: parsedLimit});
 	let dbOutput;
 	if (dbRes.error) {
-		dbOutput = <ErrorFallback message="Failed to fetch types" />;
+		dbOutput = <ErrorFallback message={`Failed to fetch types: ${dbRes.error}`} />;
 	} else {
 		const types = dbRes.data.results;
 		const count = dbRes.data.count;

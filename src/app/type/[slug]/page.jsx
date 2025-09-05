@@ -25,7 +25,7 @@ export default async function TypeView({params, searchParams}) {
 			<>
 				<div><Link href="/types">&larr; Back</Link></div>
 				<h1>View Type</h1>
-				<ErrorFallback message="Failed to fetch type" />
+				<ErrorFallback message={`Failed to fetch type: ${dbRes.error}`} />
 			</>
 		);
 	}

@@ -25,7 +25,7 @@ export default async function ThingSearchPageView({params, searchParams}) {
 	const dbRes = await searchThings(parsedQuery, {page: parsedPage, sort, limit: parsedLimit});
 	let dbOutput;
 	if (dbRes.error) {
-		dbOutput = <ErrorFallback message="Failed to search things" />;
+		dbOutput = <ErrorFallback message={`Failed to search things: ${dbRes.error}`} />;
 	} else {
 		const things = dbRes.data.results;
 		const count = dbRes.data.count;
