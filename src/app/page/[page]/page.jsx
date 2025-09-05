@@ -1,4 +1,3 @@
-import Link from "next/link";
 import ErrorFallback from "@/components/error-fallback.jsx";
 import Paginator from "@/components/paginator.jsx";
 import SearchBox from "@/components/search-box.jsx";
@@ -44,8 +43,6 @@ export default async function ThingsPageView({params, searchParams}) {
 		<>
 			<h1>Thing Tracker</h1>
 			<SearchBox />
-
-			<p>You can view types <Link href="/types">here</Link>.</p>
 
 			{dbOutput}
 
