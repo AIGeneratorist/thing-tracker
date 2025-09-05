@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ErrorFallback from "@/components/error-fallback.jsx";
 import Paginator from "@/components/paginator.jsx";
 import SearchBox from "@/components/search-box.jsx";
 import ViewOptions from "@/components/view-options.jsx";
@@ -22,12 +23,23 @@ export default async function ThingSearchPageView({params, searchParams}) {
 	const prefix = `/search/${query}`;
 
 	const dbRes = await searchThings(parsedQuery, {page: parsedPage, sort, limit: parsedLimit});
+	let dbOutput;
 	if (dbRes.error) {
-		throw new Error("Failed to search things");
+		dbOutput = <ErrorFallback message="Failed to search things" />;
+	} else {
+		const things = dbRes.data.results;
+		const count = dbRes.data.count;
+		dbOutput = (
+			<>
+				<ul className="thing-list">
+					{things.map(thing => (
+						<ThingListItem thing={thing} key={thing._id} />
+					))}
+				</ul>
+				<Paginator page={parsedPage} count={count} limit={parsedLimit} prefix={prefix} />
+			</>
+		);
 	}
-
-	const things = dbRes.data.results;
-	const count = dbRes.data.count;
 
 	return (
 		<>
@@ -36,12 +48,7 @@ export default async function ThingSearchPageView({params, searchParams}) {
 			<h1>Search: {parsedQuery}</h1>
 			<SearchBox query={parsedQuery} />
 
-			<ul className="thing-list">
-				{things.map(thing => (
-					<ThingListItem thing={thing} key={thing._id} />
-				))}
-			</ul>
-			<Paginator page={parsedPage} count={count} limit={parsedLimit} prefix={prefix} />
+			{dbOutput}
 
 			<h2>View Options</h2>
 			<ViewOptions sorts={sorts} sort={sort} limit={parsedLimit} prefix={prefix} />

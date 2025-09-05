@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ErrorFallback from "@/components/error-fallback.jsx";
 import Paginator from "@/components/paginator.jsx";
 import ViewOptions from "@/components/view-options.jsx";
 import {getType} from "@/db/types.js";
@@ -21,7 +22,13 @@ export default async function TypePageView({params, searchParams}) {
 
 	const dbRes = await getType(slug, {page: parsedPage, sort, limit: parsedLimit});
 	if (dbRes.error) {
-		throw new Error("Failed to fetch type");
+		return (
+			<>
+				<div><Link href="/types">&larr; Back</Link></div>
+				<h1>View Type</h1>
+				<ErrorFallback message="Failed to fetch type" />
+			</>
+		);
 	}
 
 	const type = dbRes.data.type;

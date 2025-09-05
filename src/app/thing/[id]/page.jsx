@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ErrorFallback from "@/components/error-fallback.jsx";
 import {getThing} from "@/db/things.js";
 import ThingDeleteContainer from "./thing-delete-container.jsx";
 import ThingEditContainer from "./thing-edit-container.jsx";
@@ -8,7 +9,13 @@ export default async function ThingView({params}) {
 
 	const dbRes = await getThing(id);
 	if (dbRes.error) {
-		throw new Error("Failed to fetch thing");
+		return (
+			<>
+				<div><Link href="/">&larr; Back</Link></div>
+				<h1>View Thing</h1>
+				<ErrorFallback message="Failed to fetch thing" />
+			</>
+		);
 	}
 
 	// The DB object cannot be sent directly to the client, so transforming is required

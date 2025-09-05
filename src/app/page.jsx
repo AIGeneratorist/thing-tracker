@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ErrorFallback from "@/components/error-fallback.jsx";
 import Paginator from "@/components/paginator.jsx";
 import SearchBox from "@/components/search-box.jsx";
 import ViewOptions from "@/components/view-options.jsx";
@@ -19,12 +20,23 @@ export default async function Home({searchParams}) {
 	const parsedLimit = limit && parseInt(limit);
 
 	const dbRes = await getThings({sort, limit: parsedLimit});
+	let dbOutput;
 	if (dbRes.error) {
-		throw new Error("Failed to fetch things");
+		dbOutput = <ErrorFallback message="Failed to fetch things" />;
+	} else {
+		const things = dbRes.data.results;
+		const count = dbRes.data.count;
+		dbOutput = (
+			<>
+				<ul className="thing-list">
+					{things.map(thing => (
+						<ThingListItem thing={thing} key={thing._id} />
+					))}
+				</ul>
+				<Paginator count={count} limit={parsedLimit} prefix="/" />
+			</>
+		);
 	}
-
-	const things = dbRes.data.results;
-	const count = dbRes.data.count;
 
 	return (
 		<>
@@ -33,12 +45,7 @@ export default async function Home({searchParams}) {
 
 			<p>You can view types <Link href="/types">here</Link>.</p>
 
-			<ul className="thing-list">
-				{things.map(thing => (
-					<ThingListItem thing={thing} key={thing._id} />
-				))}
-			</ul>
-			<Paginator count={count} limit={parsedLimit} prefix="/" />
+			{dbOutput}
 
 			<h2>View Options</h2>
 			<ViewOptions sorts={sorts} sort={sort} limit={parsedLimit} prefix="/" />
