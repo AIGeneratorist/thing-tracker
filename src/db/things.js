@@ -4,7 +4,7 @@ import {BSON, ObjectId} from "mongodb";
 import mongoose from "mongoose";
 import {Things, Types} from "@/db/db.js";
 import {getOrAddType} from "@/db/types.js";
-import {parseQueryParams, parseSearchQuery} from "@/utils/utils.js";
+import {parseQueryParams, parseSearchQuery, transformThingForAPI, transformThingForClient} from "@/utils/utils.js";
 
 export async function addThing(data) {
 	let type;
@@ -319,16 +319,7 @@ export async function addThingFromClient(data) {
 		return dbRes;
 	}
 
-	return {
-		data: {
-			...dbRes.data.toJSON(),
-			_id: dbRes.data._id.toString(),
-			typeId: dbRes.data.type?._id.toString() || null,
-			type: dbRes.data.type ?
-				{...dbRes.data.type.toJSON(), _id: dbRes.data.type._id.toString()} :
-				null
-		}
-	};
+	return {data: transformThingForClient(dbRes.data)};
 }
 
 export async function getRandomThingFromClient() {
@@ -337,16 +328,7 @@ export async function getRandomThingFromClient() {
 		return dbRes;
 	}
 
-	return {
-		data: {
-			...dbRes.data.toJSON(),
-			_id: dbRes.data._id.toString(),
-			typeId: dbRes.data.type?._id.toString() || null,
-			type: dbRes.data.type ?
-				{...dbRes.data.type.toJSON(), _id: dbRes.data.type._id.toString()} :
-				null
-		}
-	};
+	return {data: transformThingForClient(dbRes.data)};
 }
 
 // Functions for API
@@ -356,10 +338,5 @@ export async function addThingFromAPI(data) {
 		return dbRes;
 	}
 
-	return {
-		data: {
-			...dbRes.data.toJSON(),
-			type: dbRes.data.type
-		}
-	};
+	return {data: transformThingForAPI(dbRes.data)};
 }

@@ -1,5 +1,5 @@
 import {addThingFromAPI, getThings} from "@/db/things.js";
-import {dbResultToResponse} from "@/utils/utils.js";
+import {dbResultToResponse, transformThingForAPI} from "@/utils/utils.js";
 
 export const GET = async req => {
 	const dbRes = await getThings({
@@ -12,12 +12,7 @@ export const GET = async req => {
 		format(data) {
 			return {
 				...data,
-				results: data.results.map(r => {
-					return {
-						...r.toJSON(),
-						type: r.type?.toJSON() || null
-					};
-				})
+				results: data.results.map(transformThingForAPI)
 			};
 		}
 	});

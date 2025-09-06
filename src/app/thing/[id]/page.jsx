@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ErrorFallback from "@/components/error-fallback.jsx";
 import {getThing} from "@/db/things.js";
+import {transformThingForClient} from "@/utils/utils.js";
 import ThingDeleteContainer from "./thing-delete-container.jsx";
 import ThingEditContainer from "./thing-edit-container.jsx";
 
@@ -19,15 +20,7 @@ export default async function ThingView({params}) {
 	}
 
 	// The DB object cannot be sent directly to the client, so transforming is required
-	const dbThing = dbRes.data;
-	const thing = {
-		...dbThing.toJSON(),
-		_id: dbThing._id.toString(),
-		typeId: dbThing.type?._id.toString() || null,
-		type: dbThing.type ?
-			{...dbThing.type.toJSON(), _id: dbThing.type._id.toString()} :
-			null
-	};
+	const thing = transformThingForClient(dbRes.data);
 
 	return (
 		<>

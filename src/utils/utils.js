@@ -96,6 +96,24 @@ export function dbResultToResponse(dbRes, {format} = {}) {
 	return new Response();
 }
 
+export function transformThingForClient(thing) {
+	return {
+		...thing.toJSON(),
+		_id: thing._id.toString(),
+		typeId: thing.type?._id.toString() || null,
+		type: thing.type ?
+			{...thing.type.toJSON(), _id: thing.type._id.toString()} :
+			null
+	};
+}
+
+export function transformThingForAPI(thing) {
+	return {
+		...thing.toJSON(),
+		type: thing.type?.toJSON() || null
+	};
+}
+
 export function convertToSlug(name) {
 	return name.toLowerCase().replace(/[^0-9a-z]+/g, "-").replace(/^-|-$/g, "");
 }
