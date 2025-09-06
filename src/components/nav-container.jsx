@@ -40,6 +40,10 @@ export default function NavContainer() {
 					</li>
 					<li>&nbsp;</li>
 					<li>
+						<Link href="/random">Random Thing</Link>
+					</li>
+					<li>&nbsp;</li>
+					<li>
 						<SearchBox />
 					</li>
 				</ul>
