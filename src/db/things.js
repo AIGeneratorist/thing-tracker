@@ -34,6 +34,47 @@ export async function addThing(data) {
 	}
 }
 
+export async function addThings(names, data) {
+	delete data.name;
+
+	let type;
+	if (data.type) {
+		const typeRes = await getOrAddType(data.type);
+		if (typeRes.error) {
+			return typeRes;
+		}
+		type = typeRes.data;
+	} else {
+		type = null;
+	}
+
+	const tempThing = new Things(data);
+
+	try {
+		await tempThing.validate();
+
+		const thingDataArray = names.map(name => {
+			return {
+				...data,
+				name: name || undefined,
+				typeId: type?._id || data.typeId || null
+			};
+		});
+		const things = await Things.insertMany(thingDataArray);
+
+		for (const thing of things) {
+			thing.type = type;
+		}
+
+		return {data: things};
+	} catch (err) {
+		if (err instanceof mongoose.Error.ValidationError) {
+			return {error: err.message, status: 400};
+		}
+		return {error: `Server error: ${err}`, status: 500};
+	}
+}
+
 export async function getThings(options) {
 	const parseRes = parseQueryParams(options, Things);
 	if (parseRes.error) {
@@ -297,6 +338,53 @@ export async function updateThing(id, data) {
 	}
 }
 
+export async function updateThings(ids, data) {
+	if (!Array.isArray(ids)) {
+		return {error: "IDs must be an array", status: 400};
+	}
+
+	delete data.name;
+
+	const parsedData = {...data};
+
+	if (data.type) {
+		const typeRes = await getOrAddType(data.type);
+		if (typeRes.error) {
+			return typeRes;
+		}
+		parsedData.typeId = typeRes.data._id;
+	} else if (data.type === null) {
+		parsedData.typeId = null;
+	}
+
+	const tempThing = new Things(parsedData);
+	if (!tempThing.isModified()) {
+		return {error: "No validated changes detected or invalid field name(s)", status: 400};
+	}
+
+	try {
+		await tempThing.validate();
+
+		const parsedIds = ids.filter(ObjectId.isValid).map(id => new ObjectId(id));
+		const {matchedCount} = await Things.updateMany(
+			{_id: {$in: parsedIds}},
+			{$set: parsedData}
+		);
+
+		return {
+			data: {
+				successes: matchedCount,
+				failures: ids.length - matchedCount
+			}
+		};
+	} catch (err) {
+		if (err instanceof mongoose.Error.ValidationError) {
+			return {error: err.message, status: 400};
+		}
+		return {error: `Server error: ${err}`, status: 500};
+	}
+}
+
 export async function deleteThing(id) {
 	try {
 		const {deletedCount} = await Things.deleteOne({_id: new ObjectId(id)});
@@ -312,6 +400,25 @@ export async function deleteThing(id) {
 	}
 }
 
+export async function deleteThings(ids) {
+	if (!Array.isArray(ids)) {
+		return {error: "IDs must be an array", status: 400};
+	}
+
+	const parsedIds = ids.filter(ObjectId.isValid).map(id => new ObjectId(id));
+	try {
+		const {deletedCount} = await Things.deleteMany({_id: {$in: parsedIds}});
+		return {
+			data: {
+				successes: deletedCount,
+				failures: ids.length - deletedCount
+			}
+		};
+	} catch (err) {
+		return {error: `Server error: ${err}`, status: 500};
+	}
+}
+
 // Functions for client
 export async function addThingFromClient(data) {
 	const dbRes = await addThing(data);
@@ -320,6 +427,15 @@ export async function addThingFromClient(data) {
 	}
 
 	return {data: transformThingForClient(dbRes.data)};
+}
+
+export async function addThingsFromClient(names, data) {
+	const dbRes = await addThings(names, data);
+	if (dbRes.error) {
+		return dbRes;
+	}
+
+	return {data: dbRes.data.map(transformThingForClient)};
 }
 
 export async function getRandomThingFromClient() {
@@ -339,4 +455,13 @@ export async function addThingFromAPI(data) {
 	}
 
 	return {data: transformThingForAPI(dbRes.data)};
+}
+
+export async function addThingsFromAPI(names, data) {
+	const dbRes = await addThings(names, data);
+	if (dbRes.error) {
+		return dbRes;
+	}
+
+	return {data: dbRes.data.map(transformThingForAPI)};
 }
