@@ -139,6 +139,48 @@ export async function getThing(id) {
 	}
 }
 
+export async function getRandomThing() {
+	try {
+		const aggregationResult = await Things.aggregate([
+			{
+				$sample: {
+					size: 1
+				}
+			},
+			{
+				$lookup: {
+					from: "types",
+					localField: "typeId",
+					foreignField: "_id",
+					as: "type"
+				}
+			},
+			{
+				$set: {
+					type: {
+						$ifNull: [
+							{$first: "$type"},
+							null
+						]
+					}
+				}
+			}
+		]);
+
+		const rawThing = aggregationResult[0];
+		if (!rawThing) {
+			return {error: "No things found", status: 404};
+		}
+
+		const thing = new Things(rawThing);
+		thing.type = rawThing.type ? new Types(rawThing.type) : null;
+
+		return {data: thing};
+	} catch (err) {
+		return {error: `Server error: ${err}`, status: 500};
+	}
+}
+
 export async function searchThings(query, options) {
 	const {filters, defaultFilterWords} = parseSearchQuery(query, Things);
 	if (Object.keys(filters).length == 0 && defaultFilterWords.length == 0) {
@@ -273,6 +315,24 @@ export async function deleteThing(id) {
 // Functions for client
 export async function addThingFromClient(data) {
 	const dbRes = await addThing(data);
+	if (dbRes.error) {
+		return dbRes;
+	}
+
+	return {
+		data: {
+			...dbRes.data.toJSON(),
+			_id: dbRes.data._id.toString(),
+			typeId: dbRes.data.type?._id.toString() || null,
+			type: dbRes.data.type ?
+				{...dbRes.data.type.toJSON(), _id: dbRes.data.type._id.toString()} :
+				null
+		}
+	};
+}
+
+export async function getRandomThingFromClient() {
+	const dbRes = await getRandomThing();
 	if (dbRes.error) {
 		return dbRes;
 	}
