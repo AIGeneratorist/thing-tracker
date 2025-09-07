@@ -1,10 +1,15 @@
 "use server";
 
-import {BSON, ObjectId} from "mongodb";
-import mongoose from "mongoose";
+import {ObjectId} from "mongodb";
 import {Things, Types} from "@/db/db.js";
 import {getOrAddType} from "@/db/types.js";
-import {parseQueryParams, parseSearchQuery, transformThingForAPI, transformThingForClient} from "@/utils/utils.js";
+import {
+	errorToDbResult,
+	parseQueryParams,
+	parseSearchQuery,
+	transformThingForAPI,
+	transformThingForClient
+} from "@/utils/utils.js";
 
 export async function addThing(data) {
 	let type;
@@ -27,10 +32,7 @@ export async function addThing(data) {
 
 		return {data: thing};
 	} catch (err) {
-		if (err instanceof mongoose.Error.ValidationError) {
-			return {error: err.message, status: 400};
-		}
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -68,10 +70,7 @@ export async function addThings(names, data) {
 
 		return {data: things};
 	} catch (err) {
-		if (err instanceof mongoose.Error.ValidationError) {
-			return {error: err.message, status: 400};
-		}
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -131,7 +130,7 @@ export async function getThings(options) {
 
 		return {data: {results, count}};
 	} catch (err) {
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -173,10 +172,7 @@ export async function getThing(id) {
 
 		return {data: thing};
 	} catch (err) {
-		if (err instanceof BSON.BSONError) {
-			return {error: "Invalid ID", status: 404};
-		}
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -218,7 +214,7 @@ export async function getRandomThing() {
 
 		return {data: thing};
 	} catch (err) {
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -293,7 +289,7 @@ export async function searchThings(query, options) {
 
 		return {data: {results, count}};
 	} catch (err) {
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -328,13 +324,7 @@ export async function updateThing(id, data) {
 
 		return {error: null};
 	} catch (err) {
-		if (err instanceof BSON.BSONError) {
-			return {error: "Invalid ID", status: 404};
-		}
-		if (err instanceof mongoose.Error.ValidationError) {
-			return {error: err.message, status: 400};
-		}
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -378,10 +368,7 @@ export async function updateThings(ids, data) {
 			}
 		};
 	} catch (err) {
-		if (err instanceof mongoose.Error.ValidationError) {
-			return {error: err.message, status: 400};
-		}
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -393,10 +380,7 @@ export async function deleteThing(id) {
 		}
 		return {error: null};
 	} catch (err) {
-		if (err instanceof BSON.BSONError) {
-			return {error: "Invalid ID", status: 404};
-		}
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -415,7 +399,7 @@ export async function deleteThings(ids) {
 			}
 		};
 	} catch (err) {
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 

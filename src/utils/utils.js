@@ -1,3 +1,4 @@
+import {BSON} from "mongodb";
 import mongoose from "mongoose";
 
 const SchemaTypes = mongoose.Schema.Types;
@@ -84,6 +85,16 @@ export function parseSearchQuery(query, model) {
 	}
 
 	return {filters, defaultFilterWords};
+}
+
+export function errorToDbResult(err) {
+	if (err instanceof BSON.BSONError) {
+		return {error: "Invalid ID", status: 404};
+	}
+	if (err instanceof mongoose.Error.ValidationError) {
+		return {error: err.message, status: 400};
+	}
+	return {error: `Server error: ${err}`, status: 500};
 }
 
 export function dbResultToResponse(dbRes, {format} = {}) {

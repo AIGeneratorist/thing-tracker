@@ -1,7 +1,7 @@
 "use server";
 
 import {Things, Types} from "@/db/db.js";
-import {convertToSlug, parseQueryParams} from "@/utils/utils.js";
+import {convertToSlug, errorToDbResult, parseQueryParams} from "@/utils/utils.js";
 
 export async function getOrAddType(name) {
 	if (!name) {
@@ -23,7 +23,7 @@ export async function getOrAddType(name) {
 
 		return {data: typeWithName};
 	} catch (err) {
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -44,7 +44,7 @@ export async function getTypes(options) {
 		]);
 		return {data: {results, count}};
 	} catch (err) {
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
@@ -77,7 +77,7 @@ export async function getType(slug, options) {
 
 		return {data: {type, results, count}};
 	} catch (err) {
-		return {error: `Server error: ${err}`, status: 500};
+		return errorToDbResult(err);
 	}
 }
 
