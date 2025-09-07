@@ -49,7 +49,7 @@ export default async function ThingsPageView({params, searchParams}) {
 			<h2>View Options</h2>
 			<ViewOptions sorts={sorts} sort={sort} limit={parsedLimit} prefix="/" />
 
-			<h2>Add New Thing</h2>
+			<h2>Add New Things</h2>
 			<ThingAddForm />
 		</>
 	);
