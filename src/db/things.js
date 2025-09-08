@@ -2,7 +2,7 @@
 
 import {ObjectId} from "mongodb";
 import {Things, Types} from "@/db/db.js";
-import {getOrAddType} from "@/db/types.js";
+import {getOrAddType, getOrAddTypes} from "@/db/types.js";
 import {
 	errorToDbResult,
 	parseQueryParams,
@@ -69,6 +69,56 @@ export async function addThings(names, data) {
 		}
 
 		return {data: things};
+	} catch (err) {
+		return errorToDbResult(err);
+	}
+}
+
+export async function addThingsBatch(data) {
+	const names = [];
+	const typeNames = [];
+
+	for (const thing of data) {
+		names.push(thing.name);
+		if (thing.type) {
+			typeNames.push(thing.type);
+		}
+	}
+
+	const typeRes = await getOrAddTypes(typeNames);
+	if (typeRes.error) {
+		return typeRes;
+	}
+	const types = typeRes.data;
+
+	const results = [];
+	try {
+		for (const thingData of data) {
+			const name = thingData.name;
+
+			const thingType = types.find(type => type.name == thingData.type) || null;
+			try {
+				const thing = await Things.create({
+					...thingData,
+					typeId: thingType?._id || thingData.typeId || null
+				});
+				thing.type = thingType;
+
+				results.push({
+					name: name || null,
+					status: "success",
+					data: thing
+				});
+			} catch (err) {
+				results.push({
+					name,
+					status: "error",
+					error: errorToDbResult(err).error
+				});
+			}
+		}
+
+		return {data: results};
 	} catch (err) {
 		return errorToDbResult(err);
 	}
@@ -372,6 +422,76 @@ export async function updateThings(ids, data) {
 	}
 }
 
+export async function updateThingsBatch(data) {
+	const results = [];
+	for (const thingData of data) {
+		if (!thingData.id) {
+			results.push({
+				id: null,
+				status: "error",
+				error: "Missing property \"id\""
+			});
+			continue;
+		}
+
+		if (!ObjectId.isValid(thingData.id)) {
+			results.push({
+				id: thingData.id,
+				status: "error",
+				error: "Invalid ID"
+			});
+			continue;
+		}
+
+		const id = new ObjectId(thingData.id);
+
+		if (!thingData.data) {
+			results.push({
+				id,
+				status: "error",
+				error: "Missing property \"data\""
+			});
+			continue;
+		}
+
+		try {
+			const tempThing = new Things(thingData.data);
+			if (!tempThing.isModified()) {
+				results.push({
+					id,
+					status: "error",
+					error: "No validated changes detected or invalid field name(s)"
+				});
+				continue;
+			}
+
+			await tempThing.validate();
+
+			const {matchedCount} = await Things.updateOne(
+				{_id: id},
+				{$set: thingData.data}
+			);
+			if (matchedCount > 0) {
+				results.push({id, status: "success"});
+			} else {
+				results.push({
+					id,
+					status: "error",
+					error: "Thing not found"
+				});
+			}
+		} catch (err) {
+			results.push({
+				id,
+				status: "error",
+				error: errorToDbResult(err).error
+			});
+		}
+	}
+
+	return {data: results};
+}
+
 export async function deleteThing(id) {
 	try {
 		const {deletedCount} = await Things.deleteOne({_id: new ObjectId(id)});
@@ -448,4 +568,23 @@ export async function addThingsFromAPI(names, data) {
 	}
 
 	return {data: dbRes.data.map(transformThingForAPI)};
+}
+
+export async function addThingsBatchFromAPI(data) {
+	const dbRes = await addThingsBatch(data);
+	if (dbRes.error) {
+		return dbRes;
+	}
+
+	return {
+		data: dbRes.data.map(result => {
+			if (result.data) {
+				return {
+					...result,
+					data: transformThingForAPI(result.data)
+				};
+			}
+			return result;
+		})
+	};
 }

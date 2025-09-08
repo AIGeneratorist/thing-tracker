@@ -27,6 +27,53 @@ export async function getOrAddType(name) {
 	}
 }
 
+export async function getOrAddTypes(types) {
+	if (!Array.isArray(types)) {
+		return {error: "Types must be an array", status: 400};
+	}
+
+	const typeSet = new Set(types);
+	typeSet.delete("");
+
+	const parsedInputTypeNames = [...typeSet];
+
+	try {
+		const existingTypes = await Types.find({
+			name: {$in: parsedInputTypeNames}
+		});
+		const uniqueTypeNames = parsedInputTypeNames.filter(typeName => {
+			return !existingTypes.some(et => et.name == typeName);
+		});
+		const typeData = uniqueTypeNames.map(typeName => {
+			return {
+				name: typeName,
+				slug: convertToSlug(typeName) || "type"
+			};
+		});
+
+		const typesWithExistingSlugs = await Types.find({
+			slug: {$in: typeData.map(td => td.slug)}
+		});
+		const existingSlugs = typesWithExistingSlugs.map(type => type.slug);
+
+		let slugNum = Date.now();
+		for (const td of typeData) {
+			if (existingSlugs.includes(td.slug)) {
+				td.slug += "-" + slugNum++;
+			}
+			existingSlugs.push(td.slug);
+		}
+
+		const newTypes = await Types.insertMany(typeData);
+
+		return {
+			data: [...existingTypes, ...newTypes]
+		};
+	} catch (err) {
+		return errorToDbResult(err);
+	}
+}
+
 export async function getTypes(options) {
 	const parseRes = parseQueryParams(options, Types);
 	if (parseRes.error) {
