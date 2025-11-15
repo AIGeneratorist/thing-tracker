@@ -9,6 +9,8 @@ import ThingListItem from "../../../../thing-list-item.jsx";
 const sorts = [
 	{name: "Name (A-Z)", value: "nameAsc"},
 	{name: "Name (Z-A)", value: "nameDesc"},
+	{name: "Type (A-Z)", value: "typeAsc"},
+	{name: "Type (Z-A)", value: "typeDesc"},
 	{name: "Newest", value: "_idDesc"},
 	{name: "Oldest", value: "_idAsc"}
 ];

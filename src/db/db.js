@@ -67,6 +67,17 @@ export const Types = mongoose.model(
 	})
 );
 
+Things.specialSorts = [
+	{
+		name: "type",
+		getOptions(direction) {
+			return {
+				sort: [["type.name", direction]]
+			};
+		}
+	}
+];
+
 await mongoose.connect(`mongodb://${dbHost}:${dbPort}`, {
 	dbName: config.mongodbDatabase
 });

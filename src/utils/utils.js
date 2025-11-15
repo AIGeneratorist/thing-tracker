@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 const SchemaTypes = mongoose.Schema.Types;
 
 export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}, model) {
+	let options = {};
+
 	let page;
 	if (rawPage != undefined) {
 		page = parseInt(rawPage);
@@ -24,9 +26,9 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 		limit = 25;
 	}
 
-	let sortField;
-	let sortOrder;
 	if (rawSort) {
+		let sortField;
+		let sortOrder;
 		if (rawSort.endsWith("Desc")) {
 			sortField = rawSort.slice(0, -4);
 			sortOrder = -1;
@@ -38,19 +40,25 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 			sortOrder = 1;
 		}
 
-		if (!model.schema.tree[sortField]) {
-			return {error: "Invalid sort field"};
+		if (model.schema.tree[sortField]) {
+			options.sort = [[sortField, sortOrder]];
+		} else {
+			const specialSort = model.specialSorts?.find(ss => ss.name == sortField);
+			if (!specialSort) {
+				return {error: "Invalid sort field"};
+			}
+
+			options = specialSort.getOptions(sortOrder);
 		}
 	} else {
-		sortField = "_id";
-		sortOrder = -1;
+		options.sort = [["_id", -1]];
 	}
 
 	return {
 		data: {
+			...options,
 			limit,
-			skip: (page - 1) * limit,
-			sort: [[sortField, sortOrder]]
+			skip: (page - 1) * limit
 		}
 	};
 }
