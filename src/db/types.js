@@ -80,13 +80,51 @@ export async function getTypes(options) {
 		return {error: parseRes.error, status: 400};
 	}
 
+	const aggregationPipeline = [];
+
+	if (parseRes.data.lookup) {
+		aggregationPipeline.push({
+			$lookup: {
+				from: "things",
+				localField: "_id",
+				foreignField: "typeId",
+				as: "things"
+			}
+		});
+		if (parseRes.data.lookupSet) {
+			aggregationPipeline.push({$set: parseRes.data.lookupSet});
+		}
+	}
+
+	if (parseRes.data.group) {
+		aggregationPipeline.push({$group: parseRes.data.group});
+	}
+
+	if (parseRes.data.sort) {
+		aggregationPipeline.push({
+			$sort: Object.fromEntries(parseRes.data.sort)
+		});
+	}
+	if (parseRes.data.skip) {
+		aggregationPipeline.push({
+			$skip: parseRes.data.skip
+		});
+	}
+	if (parseRes.data.limit) {
+		aggregationPipeline.push({
+			$limit: parseRes.data.limit
+		});
+	}
+
+	if (parseRes.data.unset) {
+		aggregationPipeline.push({
+			$unset: parseRes.data.unset
+		});
+	}
+
 	try {
 		const [results, count] = await Promise.all([
-			Types.find(
-				{},
-				null,
-				{...parseRes.data, sort: [parseRes.data.sort]}
-			),
+			Types.aggregate(aggregationPipeline),
 			Types.countDocuments()
 		]);
 		return {data: {results, count}};

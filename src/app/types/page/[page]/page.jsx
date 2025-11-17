@@ -11,7 +11,8 @@ const sorts = [
 	{name: "Newest", value: "_idDesc"},
 	{name: "Oldest", value: "_idAsc"},
 	{name: "Slug (A-Z)", value: "slugAsc"},
-	{name: "Slug (Z-A)", value: "slugDesc"}
+	{name: "Slug (Z-A)", value: "slugDesc"},
+	{name: "Most Used", value: "thingCount"}
 ];
 
 export default async function TypesPageView({params, searchParams}) {

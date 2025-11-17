@@ -78,6 +78,36 @@ Things.specialSorts = [
 	}
 ];
 
+Types.specialSorts = [
+	{
+		name: "thingCount",
+		required: true,
+		getOptions() {
+			return {
+				lookup: {
+					from: "things",
+					localField: "_id",
+					foreignField: "typeId",
+					as: "things"
+				},
+				lookupSet: {
+					count: {
+						$size: "$things"
+					}
+				},
+				sort: [
+					["count", -1],
+					["_id", 1]
+				],
+				unset: [
+					"things",
+					"count"
+				]
+			};
+		}
+	}
+];
+
 await mongoose.connect(`mongodb://${dbHost}:${dbPort}`, {
 	dbName: config.mongodbDatabase
 });
