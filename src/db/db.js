@@ -77,6 +77,16 @@ Things.specialSorts = [
 		}
 	}
 ];
+Things.specialSearchOperators = [
+	{
+		name: "type",
+		getOptions(keywords) {
+			return {
+				match: {"type.0.name": keywords}
+			};
+		}
+	}
+];
 
 Types.specialSorts = [
 	{

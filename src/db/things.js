@@ -269,8 +269,9 @@ export async function getRandomThing() {
 }
 
 export async function searchThings(query, options) {
-	const {filters, defaultFilterWords} = parseSearchQuery(query, Things);
-	if (Object.keys(filters).length == 0 && defaultFilterWords.length == 0) {
+	const {options: newOptions, filters, defaultFilterWords} = parseSearchQuery(query, Things);
+	const hasNewOptions = Object.keys(newOptions).length > 0;
+	if (!hasNewOptions && Object.keys(filters).length == 0 && defaultFilterWords.length == 0) {
 		return {data: {results: [], count: 0}};
 	}
 
@@ -297,18 +298,26 @@ export async function searchThings(query, options) {
 				foreignField: "_id",
 				as: "type"
 			}
-		},
-		{
-			$set: {
-				type: {
-					$ifNull: [
-						{$first: "$type"},
-						null
-					]
-				}
-			}
 		}
 	];
+
+	if (newOptions.match) {
+		aggregationPipeline.push({
+			$match: newOptions.match
+		});
+	}
+
+	aggregationPipeline.push({
+		$set: {
+			type: {
+				$ifNull: [
+					{$first: "$type"},
+					null
+				]
+			}
+		}
+	});
+
 	if (parseRes.data.sort) {
 		aggregationPipeline.push({
 			$sort: Object.fromEntries(parseRes.data.sort)
@@ -325,10 +334,46 @@ export async function searchThings(query, options) {
 		});
 	}
 
+	let countPromise;
+	if (hasNewOptions) {
+		countPromise = Things.aggregate([
+			{
+				$match: filterOptions
+			},
+			{
+				$lookup: {
+					from: "types",
+					localField: "typeId",
+					foreignField: "_id",
+					as: "type"
+				}
+			},
+			{
+				$match: newOptions.match
+			},
+			{
+				$set: {
+					type: {
+						$ifNull: [
+							{$first: "$type"},
+							null
+						]
+					}
+				}
+			},
+			{
+				$count: "count"
+			}
+		])
+			.then(res => res[0]?.count || 0);
+	} else {
+		countPromise = Things.countDocuments(filterOptions);
+	}
+
 	try {
 		const [rawResults, count] = await Promise.all([
 			Things.aggregate(aggregationPipeline),
-			Things.countDocuments(filterOptions)
+			countPromise
 		]);
 
 		const results = rawResults.map(r => {

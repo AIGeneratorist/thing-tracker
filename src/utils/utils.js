@@ -64,6 +64,8 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 }
 
 export function parseSearchQuery(query, model) {
+	let options = {};
+
 	const filters = {};
 	const defaultFilterWords = [];
 
@@ -73,11 +75,11 @@ export function parseSearchQuery(query, model) {
 		const operator = match[1];
 		if (operator) {
 			const foundField = model.schema.tree[operator];
+			const keywords = match[2] || match[3];
 			if (foundField) {
 				if (match[3] == "null") {
 					filters[operator] = null;
 				} else {
-					const keywords = match[2] || match[3];
 					if (foundField.type == SchemaTypes.Boolean) {
 						filters[operator] = !(["0", "false", "no"].includes(keywords.toLowerCase()));
 					} else if (foundField.type == SchemaTypes.String) {
@@ -86,13 +88,18 @@ export function parseSearchQuery(query, model) {
 						};
 					}
 				}
+			} else {
+				const specialOperator = model.specialSearchOperators.find(sso => sso.name == operator);
+				if (specialOperator) {
+					options = specialOperator.getOptions(keywords);
+				}
 			}
 		} else {
 			defaultFilterWords.push(match[4].replace(/([\^$\\.*+?()[\]{}|])/g, "\\$1"));
 		}
 	}
 
-	return {filters, defaultFilterWords};
+	return {options, filters, defaultFilterWords};
 }
 
 export function errorToDbResult(err) {
