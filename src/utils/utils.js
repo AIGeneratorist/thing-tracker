@@ -40,7 +40,9 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 			sortOrder = 1;
 		}
 
-		if (model.schema.tree[sortField]) {
+		const attributes = model.schema.tree;
+		let sortProps = attributes[sortField];
+		if (sortProps) {
 			options.sort = [[sortField, sortOrder]];
 		} else {
 			const specialSort = model.specialSorts?.find(ss => ss.name == sortField);
@@ -48,7 +50,12 @@ export function parseQueryParams({page: rawPage, limit: rawLimit, sort: rawSort}
 				return {error: "Invalid sort field"};
 			}
 
+			sortProps = specialSort;
 			options = specialSort.getOptions(sortOrder);
+		}
+
+		if (options.sort[0][options.sort[0].length - 1] == 1 && sortField != "_id" && !sortProps.required) {
+			options.sortTemp = sortField;
 		}
 	} else {
 		options.sort = [["_id", -1]];

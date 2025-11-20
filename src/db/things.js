@@ -150,10 +150,32 @@ export async function getThings(options) {
 			}
 		}
 	];
+
 	if (parseRes.data.sort) {
-		aggregationPipeline.push({
-			$sort: Object.fromEntries(parseRes.data.sort)
-		});
+		if (parseRes.data.sortTemp) {
+			aggregationPipeline.push(
+				{
+					$set: {
+						sortTemp: {
+							$eq: [
+								{$toBool: "$" + parseRes.data.sortTemp},
+								null
+							]
+						}
+					}
+				},
+				{
+					$sort: Object.fromEntries([
+						["sortTemp", 1],
+						...parseRes.data.sort
+					])
+				}
+			);
+		} else {
+			aggregationPipeline.push({
+				$sort: Object.fromEntries(parseRes.data.sort)
+			});
+		}
 	}
 	if (parseRes.data.skip) {
 		aggregationPipeline.push({
@@ -163,6 +185,12 @@ export async function getThings(options) {
 	if (parseRes.data.limit) {
 		aggregationPipeline.push({
 			$limit: parseRes.data.limit
+		});
+	}
+
+	if (parseRes.data.sortTemp) {
+		aggregationPipeline.push({
+			$unset: "sortTemp"
 		});
 	}
 
@@ -319,9 +347,30 @@ export async function searchThings(query, options) {
 	});
 
 	if (parseRes.data.sort) {
-		aggregationPipeline.push({
-			$sort: Object.fromEntries(parseRes.data.sort)
-		});
+		if (parseRes.data.sortTemp) {
+			aggregationPipeline.push(
+				{
+					$set: {
+						sortTemp: {
+							$eq: [
+								{$toBool: "$" + parseRes.data.sortTemp},
+								null
+							]
+						}
+					}
+				},
+				{
+					$sort: Object.fromEntries([
+						["sortTemp", 1],
+						...parseRes.data.sort
+					])
+				}
+			);
+		} else {
+			aggregationPipeline.push({
+				$sort: Object.fromEntries(parseRes.data.sort)
+			});
+		}
 	}
 	if (parseRes.data.skip) {
 		aggregationPipeline.push({
@@ -331,6 +380,12 @@ export async function searchThings(query, options) {
 	if (parseRes.data.limit) {
 		aggregationPipeline.push({
 			$limit: parseRes.data.limit
+		});
+	}
+
+	if (parseRes.data.sortTemp) {
+		aggregationPipeline.push({
+			$unset: "sortTemp"
 		});
 	}
 
