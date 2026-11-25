@@ -12,7 +12,8 @@ const sorts = [
 	{name: "Oldest", value: "_idAsc"},
 	{name: "Slug (A-Z)", value: "slugAsc"},
 	{name: "Slug (Z-A)", value: "slugDesc"},
-	{name: "Most Used", value: "thingCount"}
+	{name: "Most Used", value: "thingCount"},
+	{name: "Recently Used", value: "recentlyUsed"}
 ];
 
 export default async function Types({searchParams}) {

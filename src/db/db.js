@@ -115,6 +115,32 @@ Types.specialSorts = [
 				]
 			};
 		}
+	},
+	{
+		name: "recentlyUsed",
+		getOptions() {
+			return {
+				lookup: {
+					from: "things",
+					localField: "_id",
+					foreignField: "typeId",
+					as: "things"
+				},
+				lookupSet: {
+					lastUsed: {
+						$max: "$things._id"
+					}
+				},
+				sort: [
+					["lastUsed", -1],
+					["_id", 1]
+				],
+				unset: [
+					"things",
+					"lastUsed"
+				]
+			};
+		}
 	}
 ];
 
